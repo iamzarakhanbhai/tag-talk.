@@ -1,3 +1,4 @@
+(()=>{
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const safe=s=>/^https:\/\//i.test(s||"")?esc(s):"";
@@ -15,4 +16,8 @@ $("profileForm").onsubmit=async e=>{e.preventDefault();const f=new FormData(e.ta
 $("portfolioForm").onsubmit=async e=>{e.preventDefault();const f=new FormData(e.target),b=e.target.querySelector('[type=submit]');b.disabled=true;$("portfolioStatus").textContent="Сохраняем…";try{const v={title:String(f.get("title")).trim(),description:String(f.get("description")).trim(),link:String(f.get("link")).trim()||null};if(!v.title)throw Error("Укажи название.");if(v.link&&!safe(v.link))throw Error("Используй HTTPS-ссылку.");const url=await upload(f.get("image"));if(url)v.image_url=url;const q=editing?TT.db.from("portfolio").update(v).eq("id",editing.id).eq("user_id",TT.user.id):TT.db.from("portfolio").insert({...v,user_id:TT.user.id});const {error}=await q;if(error)throw error;$("caseDialog").close();await loadPosts()}catch(err){$("portfolioStatus").textContent=err.message}finally{b.disabled=false}};
 $("myPortfolio").onclick=async e=>{const b=e.target.closest("button");if(!b)return;if(b.dataset.edit){openCase(posts.find(p=>String(p.id)===b.dataset.edit));return}if(b.dataset.delete&&confirm("Удалить этот кейс?")){const {error}=await TT.db.from("portfolio").delete().eq("id",b.dataset.delete).eq("user_id",TT.user.id);if(error)$("caseStatus").textContent=error.message;else loadPosts()}};
 document.getElementById("menuBtn")?.addEventListener("click",()=>document.querySelector(".nav")?.classList.toggle("open"));
-TT.ready.then(init).catch(e=>$("accountGate").textContent=e.message);
+const fail=e=>{$("accountGate").textContent="Не удалось загрузить профиль: "+(e?.message||"ошибка подключения");$("accountGate").insertAdjacentHTML("beforeend",' <a href="account.html?v=14">Повторить ↗</a> <a href="login.html?next=account.html">Войти ↗</a>');};
+if(!window.TT?.db){fail(new Error("Сервис авторизации недоступен"));return;}
+Promise.race([TT.ready,new Promise((_,reject)=>setTimeout(()=>reject(new Error("Превышено время ожидания")),12000))]).then(init).catch(fail);
+
+})();

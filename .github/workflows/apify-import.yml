@@ -1,0 +1,58 @@
+name: Apify catalog import
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: apify-catalog-import
+  cancel-in-progress: false
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Import new candidates as drafts
+        env:
+          APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: |
+          python3 - <<'PY'
+          import os, json, re, urllib.request, datetime
+          token = os.environ.get("APIFY_TOKEN")
+          key = os.environ.get("SUPABASE_SERVICE_ROLE_KEY")
+          if not token or not key:
+              raise SystemExit("Required repository secret missing")
+          def get(path):
+              req = urllib.request.Request("https://api.apify.com/v2/" + path, headers={"Authorization": "Bearer " + token})
+              with urllib.request.urlopen(req, timeout=30) as response:
+                  return json.load(response)
+          run = get("actor-tasks/zingy_olive~telegram-channel-scraper-task/runs/last?status=SUCCEEDED")["data"]
+          items = get("datasets/" + run["defaultDatasetId"] + "/items?limit=100")
+          rows = {}
+          for x in items:
+              if x.get("recordType") != "channel" or not x.get("hasPublicPreview"):
+                  continue
+              h = x.get("channelUsername") or ""
+              n = x.get("channelSubscribers")
+              name = x.get("channelTitle")
+              if not re.fullmatch(r"[A-Za-z0-9_]{5,32}", h) or type(n) is not int or not 1000 <= n <= 100000 or not isinstance(name,str) or not name.strip():
+                  continue
+              try:
+                  stamp = datetime.datetime.fromisoformat(x["scrapedAt"].replace("Z","+00:00"))
+                  if stamp.tzinfo is None:
+                      continue
+              except (ValueError, KeyError, TypeError):
+                  continue
+              desc = str(x.get("channelDescription") or "").lower()
+              if any(s in desc for s in ("для заказа", "канал магазина", "служба поддержки", "ссылка на заказ", "крупный поставщик")):
+                  continue
+              url = "https://t.me/" + h.lower()
+              rows[h.lower()] = dict(name=name.strip()[:200],platform="telegram",external_id=h.lower(),profile_url=url,source_url=url,followers=n,followers_checked_at=stamp.isoformat(),categories=[],published=False)
+          if not rows:
+              print("No candidates")
+              raise SystemExit(0)
+          req = urllib.request.Request("https://pucyscvnmnamsywmycoq.supabase.co/rest/v1/catalog_creators?on_conflict=platform,external_id",data=json.dumps(list(rows.values())).encode(),headers={"apikey":key,"Authorization":"Bearer "+key,"Content-Type":"application/json","Prefer":"resolution=ignore-duplicates,return=representation"},method="POST")
+          with urllib.request.urlopen(req,timeout=30) as response:
+              inserted=json.load(response)
+          print("Candidates:",len(rows),"New drafts:",len(inserted))
+          PY

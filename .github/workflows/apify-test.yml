@@ -1,0 +1,32 @@
+name: Apify connectivity test
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Read latest successful task dataset
+        env:
+          APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}
+        run: |
+          python3 - <<'PY'
+          import os, json, urllib.request
+          token = os.environ.get("APIFY_TOKEN")
+          if not token:
+              raise SystemExit("APIFY_TOKEN is missing")
+          def get(path):
+              req = urllib.request.Request("https://api.apify.com/v2/" + path, headers={"Authorization": "Bearer " + token})
+              with urllib.request.urlopen(req, timeout=30) as response:
+                  return json.load(response)
+          run = get("actor-tasks/zingy_olive~telegram-channel-scraper-task/runs/last?status=SUCCEEDED")["data"]
+          dataset = run["defaultDatasetId"]
+          items = get("datasets/" + dataset + "/items?limit=100")
+          channels = [x for x in items if x.get("recordType") == "channel"]
+          eligible = [x for x in channels if isinstance(x.get("channelSubscribers"), int) and 1000 <= x["channelSubscribers"] <= 100000]
+          print("Records:", len(items))
+          print("Channels:", len(channels))
+          print("Channels within audience range (not yet classified):", len(eligible))
+          PY

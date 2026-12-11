@@ -1,0 +1,52 @@
+name: Apify posts preview
+on:
+  workflow_dispatch:
+    inputs:
+      task:
+        description: Saved Apify posts task (owner~task-name)
+        required: true
+        default: zingy_olive~tag-talk-posts
+permissions:
+  contents: read
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Classify existing dataset without starting a paid run
+        env:
+          APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}
+          TASK: ${{ inputs.task }}
+        run: |
+          python3 - <<'PY'
+          import os,json,re,urllib.request,collections
+          task=os.environ["TASK"]
+          if not re.fullmatch(r"[A-Za-z0-9_-]+~[A-Za-z0-9_-]+",task):
+              raise SystemExit("Invalid task identifier")
+          def get(path):
+              req=urllib.request.Request("https://api.apify.com/v2/"+path,headers={"Authorization":"Bearer "+os.environ["APIFY_TOKEN"]})
+              with urllib.request.urlopen(req,timeout=30) as r:
+                  return json.load(r)
+          run=get("actor-tasks/"+task+"/runs/last?status=SUCCEEDED")["data"]
+          items=get("datasets/"+run["defaultDatasetId"]+"/items?limit=100")
+          seen=set()
+          counts=collections.Counter()
+          for x in items:
+              if x.get("recordType")!="message": continue
+              h=str(x.get("channelUsername","")).lower()
+              mid=x.get("messageId")
+              if not re.fullmatch(r"[a-z0-9_]{5,32}",h) or type(mid) is not int or mid<=0: continue
+              if (h,mid) in seen: continue
+              seen.add((h,mid))
+              t=str(x.get("text") or "").lower()
+              flags=[]
+              if re.search(r"\berid\s*[:=]|(?:^|\n)\s*реклама\b",t): flags.append("ad_marker")
+              if re.search(r"промокод|промо-код",t): flags.append("promo_code")
+              if re.search(r"pr[- ]?рассыл|пиар[- ]?рассыл|прислали|подарок от",t): flags.append("pr_candidate")
+              brands=[b for b,p in {"ART&FACT":r"art\s*&\s*fact","FitStars":r"fitstars|фитстарс","Beauty Sleep":r"beauty\s*sleep","Holika Holika":r"holika\s*holika","Гельтек":r"гельтек|geltek"}.items() if re.search(p,t)]
+              counts.update(flags or ["unclassified"])
+              if flags or brands:
+                  print(json.dumps({"url":f"https://t.me/{h}/{mid}","brands":brands,"signals":flags,"views":x.get("views"),"reactions":x.get("reactionsTotal"),"date":x.get("date")},ensure_ascii=False))
+          print("Unique posts:",len(seen),"Signals:",dict(counts))
+          if not seen: raise SystemExit("No messages in selected dataset")
+          PY

@@ -44,10 +44,21 @@ jobs:
               except (ValueError, KeyError, TypeError):
                   continue
               desc = str(x.get("channelDescription") or "").lower()
+              combined = name.lower() + " " + desc
+              if h.lower() in {"arive_makeup","amucosmetics","wordtoskin","vkusnyj","vacanciesrus"} or re.search(r"вакансии|оптовая торговля|cosmetics opt|интернет-магазин|официальный канал бренда|уроки макияжа", name.lower()):
+                  continue
+              categories = []
+              for category, pattern in {"skincare":r"skincare|уход за кожей|уходовая|сыворотк|spf", "makeup":r"makeup|макияж|свотч|помад|декоративная", "clothing":r"одежд|гардероб|примерк", "fashion":r"fashion|стилизац|мода|стилист", "lifestyle":r"lifestyle|лайфстайл|влог|повседнев"}.items():
+                  if re.search(pattern, combined):
+                      categories.append(category)
+              if not categories and re.search(r"бьюти|beauty|косметик", combined):
+                  categories = ["skincare","makeup"]
+              if not categories:
+                  continue
               if any(s in desc for s in ("для заказа", "канал магазина", "служба поддержки", "ссылка на заказ", "крупный поставщик")):
                   continue
               url = "https://t.me/" + h.lower()
-              rows[h.lower()] = dict(name=name.strip()[:200],platform="telegram",external_id=h.lower(),profile_url=url,source_url=url,followers=n,followers_checked_at=stamp.isoformat(),categories=[],published=False)
+              rows[h.lower()] = dict(name=name.strip()[:200],platform="telegram",external_id=h.lower(),profile_url=url,source_url=url,followers=n,followers_checked_at=stamp.isoformat(),categories=categories,published=False)
           if not rows:
               print("No candidates")
               raise SystemExit(0)

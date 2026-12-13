@@ -26,8 +26,8 @@ jobs:
               req = urllib.request.Request("https://api.apify.com/v2/" + path, headers={"Authorization": "Bearer " + token})
               with urllib.request.urlopen(req, timeout=30) as response:
                   return json.load(response)
-          run = get("actor-tasks/zingy_olive~telegram-channel-scraper-task/runs/last?status=SUCCEEDED")["data"]
-          items = get("datasets/" + run["defaultDatasetId"] + "/items?limit=100")
+          run = get("actor-tasks/zingy_olive~tag-talk-all-categories/runs/last?status=SUCCEEDED")["data"]
+          items = get("datasets/" + run["defaultDatasetId"] + "/items?limit=200")
           rows = {}
           for x in items:
               if x.get("recordType") != "channel" or not x.get("hasPublicPreview"):
@@ -48,11 +48,11 @@ jobs:
               if h.lower() in {"arive_makeup","amucosmetics","wordtoskin","vkusnyj","vacanciesrus"} or re.search(r"вакансии|оптовая торговля|cosmetics opt|интернет-магазин|официальный канал бренда|уроки макияжа", name.lower()):
                   continue
               categories = []
-              for category, pattern in {"skincare":r"skincare|уход за кожей|уходовая|сыворотк|spf", "makeup":r"makeup|макияж|свотч|помад|декоративная", "clothing":r"одежд|гардероб|примерк", "fashion":r"fashion|стилизац|мода|стилист", "lifestyle":r"lifestyle|лайфстайл|влог|повседнев"}.items():
+              for category, pattern in {"beauty":r"skincare|makeup|бьюти|beauty|косметик|макияж|уход за кожей", "fashion":r"fashion|стилизац|мода|стилист|гардероб|одежд", "lifestyle":r"lifestyle|лайфстайл|влог|повседнев|личный блог", "food_drinks":r"фуд|food|гастро|рецепт|ресторан|кулинар", "sport_wellness":r"фитнес|fitness|пилатес|йога|трениров|wellness|спорт", "home_design":r"интерьер|декор|дизайн дома|home decor|ремонт"}.items():
                   if re.search(pattern, combined):
                       categories.append(category)
               if not categories and re.search(r"бьюти|beauty|косметик", combined):
-                  categories = ["skincare","makeup"]
+                  categories = ["beauty"]
               if not categories:
                   continue
               if any(s in desc for s in ("для заказа", "канал магазина", "служба поддержки", "ссылка на заказ", "крупный поставщик")):
@@ -65,5 +65,7 @@ jobs:
           req = urllib.request.Request("https://pucyscvnmnamsywmycoq.supabase.co/rest/v1/catalog_creators?on_conflict=platform,external_id",data=json.dumps(list(rows.values())).encode(),headers={"apikey":key,"Authorization":"Bearer "+key,"Content-Type":"application/json","Prefer":"resolution=ignore-duplicates,return=representation"},method="POST")
           with urllib.request.urlopen(req,timeout=30) as response:
               inserted=json.load(response)
-          print("Candidates:",len(rows),"New drafts:",len(inserted))
+          print("Dataset records:",len(items),"Candidates:",len(rows),"New drafts:",len(inserted))
+          for cat in sorted({c for row in rows.values() for c in row["categories"]}):
+              print(cat, sum(cat in row["categories"] for row in rows.values()))
           PY

@@ -35,7 +35,7 @@ jobs:
               h = x.get("channelUsername") or ""
               n = x.get("channelSubscribers")
               name = x.get("channelTitle")
-              if not re.fullmatch(r"[A-Za-z0-9_]{5,32}", h) or type(n) is not int or not 1000 <= n <= 100000 or not isinstance(name,str) or not name.strip():
+              if not re.fullmatch(r"[A-Za-z0-9_]{5,32}", h) or type(n) is not int or not 1000 <= n <= 50000 or not isinstance(name,str) or not name.strip():
                   continue
               try:
                   stamp = datetime.datetime.fromisoformat(x["scrapedAt"].replace("Z","+00:00"))
@@ -45,7 +45,7 @@ jobs:
                   continue
               desc = str(x.get("channelDescription") or "").lower()
               combined = name.lower() + " " + desc
-              if h.lower() in {"arive_makeup","amucosmetics","wordtoskin","vkusnyj","vacanciesrus"} or re.search(r"вакансии|оптовая торговля|cosmetics opt|интернет-магазин|официальный канал бренда|уроки макияжа", name.lower()):
+              if h.lower() in {"arive_makeup","amucosmetics","wordtoskin","vkusnyj","vacanciesrus","toptopstudio","designboom_ru","ivd_ru","mosfweek","geometrium","ad_interior","basicdecor_diz","paradigma_yoga","yourfit_store","hacking_fashion","tolstoy_life"} or re.search(r"вакансии|оптовая торговля|cosmetics opt|интернет-магазин|официальный канал бренда|уроки макияжа|студия дизайна|журнал|factory school|неделя моды|магазин|studio|школа", name.lower()):
                   continue
               categories = []
               for category, pattern in {"beauty":r"skincare|makeup|бьюти|beauty|косметик|макияж|уход за кожей", "fashion":r"fashion|стилизац|мода|стилист|гардероб|одежд", "lifestyle":r"lifestyle|лайфстайл|влог|повседнев|личный блог", "food_drinks":r"фуд|food|гастро|рецепт|ресторан|кулинар", "sport_wellness":r"фитнес|fitness|пилатес|йога|трениров|wellness|спорт", "home_design":r"интерьер|декор|дизайн дома|home decor|ремонт"}.items():

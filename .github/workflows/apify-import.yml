@@ -35,7 +35,7 @@ jobs:
               h = x.get("channelUsername") or ""
               n = x.get("channelSubscribers")
               name = x.get("channelTitle")
-              if not re.fullmatch(r"[A-Za-z0-9_]{5,32}", h) or type(n) is not int or not 1000 <= n <= 50000 or not isinstance(name,str) or not name.strip():
+              if not re.fullmatch(r"[A-Za-z0-9_]{5,32}", h) or type(n) is not int or n < 0 or not isinstance(name,str) or not name.strip():
                   continue
               try:
                   stamp = datetime.datetime.fromisoformat(x["scrapedAt"].replace("Z","+00:00"))

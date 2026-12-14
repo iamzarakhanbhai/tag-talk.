@@ -25,7 +25,7 @@ jobs:
           dataset = run["defaultDatasetId"]
           items = get("datasets/" + dataset + "/items?limit=100")
           channels = [x for x in items if x.get("recordType") == "channel"]
-          eligible = [x for x in channels if isinstance(x.get("channelSubscribers"), int) and 1000 <= x["channelSubscribers"] <= 100000]
+          eligible = [x for x in channels if isinstance(x.get("channelSubscribers"), int) and x["channelSubscribers"] >= 0]
           print("Records:", len(items))
           print("Channels:", len(channels))
           print("Channels within audience range (not yet classified):", len(eligible))

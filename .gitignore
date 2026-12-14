@@ -1,0 +1,8 @@
+.env
+.env.*
+node_modules/
+work/
+attachments/
+dataset_*.json
+__pycache__/
+*.pyc

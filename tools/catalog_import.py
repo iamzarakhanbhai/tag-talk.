@@ -1,6 +1,6 @@
 """Import reviewed-source CSV exports as unpublished drafts. Python 3 standard library only."""
 import argparse,csv,json,os,urllib.request,urllib.parse,datetime
-CATS={'skincare','makeup','clothing','fashion','lifestyle'}
+CATS={'beauty','fashion','lifestyle','food_drinks','sport_wellness','home_design','skincare','makeup','clothing'}
 FMTS={'native','ugc','pr','collab','campaign','ambassador'}
 def required(row,k):
     v=row.get(k,'').strip()
@@ -32,8 +32,8 @@ def parse(kind,row):
         d.update(name=required(row,'name'),website=url(row,'website'))
     else:
         d.update(title=required(row,'title'),formats=tags(row,'formats',FMTS),published_on=date(row,'published_on'),summary=row.get('summary','').strip() or None)
-        d['_creator']=required(row,'creator_external_id')
-        d['_platform']=required(row,'creator_platform').lower()
+        d['_creator']=row.get('creator_external_id','').strip()
+        d['_platform']=required(row,'creator_platform').lower() if d['_creator'] else None
         d['_brand']=url(row,'brand_website')
     return d
 def main():
@@ -54,11 +54,12 @@ def main():
         with urllib.request.urlopen(r,timeout=30) as resp: return json.load(resp)
     if a.kind=='integrations':
         for d in rows:
-            c=req('creators',{'select':'id','platform':'eq.'+d.pop('_platform'),'external_id':'eq.'+d.pop('_creator')})
+            creator,platform=d.pop('_creator'),d.pop('_platform')
+            c=req('creators',{'select':'id','platform':'eq.'+platform,'external_id':'eq.'+creator}) if creator else []
             b=req('brands',{'select':'id','website':'eq.'+d.pop('_brand')})
-            if len(c)!=1 or len(b)!=1: raise ValueError('Missing or ambiguous creator/brand')
-            d.update(creator_id=c[0]['id'],brand_id=b[0]['id'])
-    conflict={'creators':'platform,external_id','brands':'website','integrations':'source_url,creator_id,brand_id'}[a.kind]
+            if (creator and len(c)!=1) or len(b)!=1: raise ValueError('Missing or ambiguous creator/brand')
+            d.update(creator_id=c[0]['id'] if creator else None,brand_id=b[0]['id'])
+    conflict={'creators':'platform,external_id','brands':'website','integrations':'source_url'}[a.kind]
     count=0
     for i in range(0,len(rows),100):
         count+=len(req(a.kind,{'on_conflict':conflict},rows[i:i+100]))

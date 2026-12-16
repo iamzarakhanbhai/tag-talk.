@@ -2,8 +2,9 @@
 (async () => {
   if (!await TTcatalogReady) return;
   const month = CASES.filter(c => c.featuredMonth === '2026-11-01');
-  const favorites = CASES.filter(c => c.editorial_featured);
+  const favorites = TTfeaturedCases();
   const selections = [
+    {id:'december-2026',title:'Декабрь 2026 — бьюти и креатив',lead:'Упаковка как идея, брендовые шоу и игровые механики. Работы с конкретным поводом для обсуждения.',cases:favorites},
     {id:'november-2026',title:'Ноябрь 2026 — идеи для сотрудничества',lead:'PR-распаковки, домашние тренировки и полезные детали клиентского опыта.',cases:month},
     {id:'editors-picks',title:'Любимчики редакции',lead:'Кейсы с конкретной идеей, которую можно обсудить с командой.',cases:favorites},
     {id:'first-pr',title:'Первая PR-рассылка',lead:'Личные истории начинающих авторов и первые подарки от брендов.',cases:CASES.filter(c=>/первая|первой/i.test(c.title))}
@@ -12,7 +13,7 @@
   const grid = document.querySelector('#articleGrid');
   if(grid)grid.insertAdjacentHTML('afterbegin',selections.filter(x=>x.cases.length).map(card).join(''));
   const home=document.querySelector('.editorial-grid');
-  if(home)home.innerHTML=selections.filter(x=>x.cases.length).map(card).join('');
+  if(home)home.innerHTML=selections.filter(x=>x.cases.length&&["december-2026","editors-picks"].includes(x.id)).map(card).join('');
   const selected=selections.find(x=>x.id===new URLSearchParams(location.search).get('id'));
   const detail=document.querySelector('#detailArticle');
   const renderCatalogDetail=renderDetail;

@@ -184,7 +184,7 @@
 .case-original{height:260px;overflow:hidden;background:#e4e0d9}
 .creator-card-photo{height:300px;overflow:hidden;background:#e4e0d9}
 .media-unavailable{display:flex;padding:24px;min-height:100px;align-items:center;justify-content:center;color:#444;background:#e4e0d9;font-size:1rem}
-.feature-dynamic .original-image{position:absolute;inset:0}
+.feature-dynamic .original-image{position:absolute;inset:0;object-fit:contain;background:#231d1e}
 .archive-meta{gap:8px;flex-wrap:wrap}
 .detail-copy p{white-space:normal;overflow-wrap:anywhere}
 #track>.archive-card{flex:0 0 330px;min-width:0}
@@ -210,3 +210,9 @@ video{max-width:100%;height:auto}
 }
 .source-gallery{max-width:680px;display:grid;gap:16px;margin:24px 0}.source-gallery img{height:auto;max-height:680px;object-fit:contain}.source-gallery video{width:100%;max-height:680px}
 .original-embed summary{cursor:pointer;padding:16px 0;min-height:44px}.detail-copy small{display:block;margin:12px 0}.source-gallery video{background:#222}
+/* Small phones: retain all account actions without horizontal page overflow. */
+@media(max-width:380px){
+  .header-inner{flex-wrap:wrap}
+  .header-actions{margin-left:auto;max-width:100%;flex-wrap:wrap}
+  .manifesto-section h2{font-size:clamp(28px,9vw,34px);overflow-wrap:anywhere}
+}

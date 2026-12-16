@@ -3,20 +3,20 @@
   const ok = await TTcatalogReady;
   const track = document.querySelector('#track');
   if (!ok) {
+    document.querySelector('.hero-feature').hidden=true;
     track.textContent = 'Не удалось загрузить каталог. Попробуйте обновить страницу.';
     return;
   }
-  const recent = [...CASES].sort((a, b) => b.sortDate.localeCompare(a.sortDate));
-  track.innerHTML = recent.slice(0, 8).map(caseCard).join('');
-  document.querySelector('.creators-gallery').innerHTML = PEOPLE.slice().sort((a,b) => (a.followers ?? Infinity) - (b.followers ?? Infinity)).slice(0, 4).map(p =>
+  const recent = TTfeaturedCases();
+  track.innerHTML = recent.slice(0, 8).map(caseCard).join('') || '<p>Редакционная подборка готовится.</p>';
+  document.querySelector('.creators-gallery').innerHTML = PEOPLE.filter(p=>recent.some(c=>c.creatorId===p.id)).sort((a,b)=>recent.findIndex(c=>c.creatorId===a.id)-recent.findIndex(c=>c.creatorId===b.id)).slice(0, 4).map(p =>
     '<a class="creator-person" href="creator.html?id='+encodeURIComponent(p.id)+'"><div class="creator-portrait">'+(p.avatar_url ? mediaImage(p.avatar_url,p.name) : '<span class="creator-monogram">'+esc(p.initials)+'</span>')+'</div><div class="creator-meta"><h3>'+esc(p.name)+'</h3><span>'+esc(p.tag)+'</span></div></a>'
   ).join('');
   document.querySelector('#prev').onclick = () => document.querySelector('#carousel').scrollBy({left:-364,behavior:'smooth'});
   document.querySelector('#next').onclick = () => document.querySelector('#carousel').scrollBy({left:364,behavior:'smooth'});
   document.querySelector('#searchBtn').onclick = () => { location.href = 'cases.html'; };
   const feature = document.querySelector('.hero-feature');
-  const picks = recent.filter(c => c.editorial_featured);
-  if (!picks.length) picks.push(...recent.slice(0, 5));
+  const picks = recent;
   if (!picks.length) { feature.hidden=true; return; }
   feature.querySelector('#pickTotal').textContent=String(picks.length);
   let index = 0;
@@ -33,6 +33,7 @@
     feature.querySelector('.feature-caption h2').textContent=c.title;
     feature.querySelector('.feature-photo-caption').textContent=c.image_urls?.length?'Оригинал публикации':'Редакционная обложка';
     feature.querySelector('#pickIndex').textContent=String(index+1);
+    feature.querySelector('.mini-label').textContent='ДЕКАБРЬ 2026 · '+c.date;
     feature.querySelector('#pickDots').textContent=picks.map((_,i)=>i===index?'●':'○').join(' ');
     const link=feature.querySelector('.feature-arrow');
     link.href='case.html?id='+encodeURIComponent(c.id);

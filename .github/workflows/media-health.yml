@@ -1,0 +1,34 @@
+name: Catalog media health
+on:
+  schedule:
+    - cron: '0 4 * * *' # Daily, 07:00 Moscow (GitHub may delay scheduled jobs).
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: catalog-media-health
+  cancel-in-progress: false
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - name: Test parsing and recovery safeguards
+        run: python3 -m unittest discover -s tools -p 'test_refresh_media.py'
+      - name: Check and refresh published catalog media
+        env:
+          SUPABASE_URL: https://pucyscvnmnamsywmycoq.supabase.co
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: python3 tools/refresh_media.py --apply | tee media-health-summary.json
+      - name: Add aggregate report
+        if: always()
+        run: |
+          if [ -f media-health-summary.json ]; then
+            echo '```json' >> "$GITHUB_STEP_SUMMARY"
+            cat media-health-summary.json >> "$GITHUB_STEP_SUMMARY"
+            echo '```' >> "$GITHUB_STEP_SUMMARY"
+          fi

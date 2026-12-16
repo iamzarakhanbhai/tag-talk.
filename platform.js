@@ -8,16 +8,20 @@ const CASES=[];const PEOPLE=[];const ARTICLES=[{id:"creator-first",tag:"МНЕН
 const mediaImage=(url,alt)=>safeHttps(url)!=="#"?'<img class="original-image" src="'+safeHttps(url)+'" alt="'+esc(alt)+'" loading="lazy" decoding="async" referrerpolicy="no-referrer">':"";
 document.addEventListener("error",event=>{
  const image=event.target;
- if(image.tagName!=="IMG")return;
+ if(!["IMG","VIDEO"].includes(image.tagName)||image.dataset.mediaFailed)return;
+ image.dataset.mediaFailed="true";
  image.hidden=true;
  const note=document.createElement("span");
  note.className="media-unavailable";
- note.textContent="Изображение недоступно";
+ note.textContent=image.tagName==="VIDEO"?"Видео недоступно. ":"Изображение недоступно";
+ if(image.tagName==="VIDEO"&&image.dataset.source&&safeHttps(image.dataset.source)!=="#"){
+  const link=document.createElement("a");link.href=image.dataset.source;link.target="_blank";link.rel="noopener noreferrer";link.textContent="Открыть оригинал ↗";note.append(link);
+ }
  image.after(note);
 },true);
 const getSaved=()=>[...(window.TT?.saved||new Set())];const setSaved=v=>{};const art=(label,color,initials)=>'<div class="archive-art tone-'+color+'"><span class="art-top">TAG TALK. / EDITORIAL</span><strong>'+esc(initials)+'</strong><span class="art-bottom">'+esc(label)+'</span></div>';const casePlatform=c=>{try{const h=new URL(c.source).hostname.toLowerCase();return h==="t.me"?"Telegram":h.endsWith("instagram.com")?"Instagram":h.endsWith("tiktok.com")?"TikTok":h.endsWith("youtube.com")||h==="youtu.be"?"YouTube":h==="vk.com"?"VK":"Веб-источник"}catch{return "Платформа не указана"}};const caseSource=c=>c.source&&safeHttps(c.source)!=="#"?'<a class="action-link" target="_blank" rel="noopener noreferrer" href="'+safeHttps(c.source)+'">ОРИГИНАЛ ПУБЛИКАЦИИ ↗</a>':'<small>Оригинальный источник пока не добавлен</small>';const caseEmbed=c=>{try{const u=new URL(c.source);if(u.protocol!=="https:")return "";let src="",title="",height=560;if(u.hostname==="t.me"&&/^\/[A-Za-z0-9_]+\/\d+\/?$/.test(u.pathname)){src="https://t.me"+u.pathname.replace(/\/$/,"")+"?embed=1&mode=tme";title="Telegram"}else if(["instagram.com","www.instagram.com"].includes(u.hostname)&&/^\/(p|reel|tv)\/[A-Za-z0-9_-]+\/?$/.test(u.pathname)){src="https://www.instagram.com"+u.pathname.replace(/\/$/,"")+"/embed/";title="Instagram";height=740}else{return ""}return '<section style="margin:24px 0">'+caseSource(c)+'<details class="original-embed"><summary>Показать публикацию '+title+'</summary><iframe title="Публикация '+title+'" data-src="'+esc(src)+'" loading="lazy" allow="fullscreen; encrypted-media" allowfullscreen style="display:block;width:100%;max-width:620px;height:'+height+'px;border:0;border-radius:12px" referrerpolicy="strict-origin-when-cross-origin"></iframe></details><p>Если публикация недоступна для встраивания, открой оригинал.</p>'+caseSource(c)+'</section>'}catch{return ""}};const caseGallery=c=>{
  const images=(c.image_urls||[]).slice(1).map(url=>mediaImage(url,c.title)).join("");
- const videos=(c.video_urls||[]).filter(url=>safeHttps(url)!=="#").map(url=>'<video controls preload="none" playsinline src="'+safeHttps(url)+'">Видео доступно в оригинальной публикации.</video>').join("");
+ const videos=(c.video_urls||[]).filter(url=>safeHttps(url)!=="#").map(url=>'<video data-source="'+safeHttps(c.source)+'" controls preload="none" playsinline src="'+safeHttps(url)+'">Видео доступно в оригинальной публикации.</video>').join("");
  const sources=(c.additional_sources||[]).filter(url=>safeHttps(url)!=="#").map((url,i)=>'<p><a target="_blank" rel="noopener noreferrer" href="'+safeHttps(url)+'">Дополнительный источник '+(i+1)+'</a></p>').join("");
  return images||videos||sources?'<section class="source-gallery">'+images+videos+sources+'</section>':"";
 };
